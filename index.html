@@ -1,5 +1,228 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Raouf Express</title>
-<meta http-equiv="refresh" content="0;url=https://raouf-express.netlify.app/">
-<meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="background:#0b3d30;color:#f6f7f4;font:600 18px system-ui;display:grid;place-items:center;height:100vh;margin:0"><a style="color:#f0b429" href="https://raouf-express.netlify.app/">Raouf Express</a></body></html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Raouf Express</title>
+<meta name="description" content="Jeu de conduite en 3D : camions et voitures dans Alger et 39 autres villes, d'Oran à Édimbourg. S'installe depuis Chrome.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="theme-color" content="#0b3d30">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Raouf Express">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Raouf Express">
+<meta property="og:description" content="Camions et voitures dans Alger, Paris, Madrid, Londres… 40 villes à installer depuis Chrome.">
+<meta property="og:url" content="https://multixscistudio-oss.github.io/raouf-express/">
+<meta property="og:image" content="https://multixscistudio-oss.github.io/raouf-express/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.raoufInvite = e; window.raoufInstallable && raoufInstallable(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--vert:#0b3d30;--or:#f0b429;--blanc:#f6f7f4;--nuit:#06161a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#0d2620;color:var(--blanc);font:600 16px/1.45 "Inter",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#tel{position:fixed;background:#000;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;outline:none;display:block;touch-action:none}
+/* sur ordinateur : un telephone tenu en largeur */
+.pc #tel{border-radius:38px;box-shadow:0 0 0 3px #3c4a47,0 0 0 15px #0a0d0d,0 0 0 17px #4b5a56,0 30px 80px rgba(0,0,0,.55)}
+#aide{position:fixed;left:0;right:0;bottom:0;padding:0 24px 16px;text-align:center;font-size:15px;color:#d5e4dc;display:none}
+.pc #aide{display:block;padding:0 215px 16px}
+#aide b{color:var(--or);font-weight:700}
+#accueil{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;background:var(--nuit) url(affiche.jpg) center 45%/cover no-repeat;transition:opacity .5s}
+#accueil.parti{opacity:0;pointer-events:none}
+.bande{background:var(--vert);border-top:4px solid var(--or);padding:14px max(22px,env(safe-area-inset-left)) 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px}
+.titre{flex:1 1 260px;display:flex;align-items:center;gap:14px;min-width:0}
+.titre img{width:54px;height:54px;border-radius:50%;flex:none}
+h1{font:italic 800 32px/1 "Inter Tight","Inter",system-ui,sans-serif;letter-spacing:-.01em}
+h1 span{color:var(--or)}
+.titre p{margin-top:5px;font-size:14px;line-height:1.3;color:#d5e4dc}
+.action{flex:0 1 270px;min-width:210px}
+button{font:inherit;cursor:pointer;border:0}
+#jouer{width:100%;min-height:52px;border-radius:12px;background:var(--or);color:#1b1503;font-size:20px;font-weight:800}
+#jouer:hover{background:#ffc94a}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#jouer:disabled{opacity:.6}
+#installer{display:none;width:100%;min-height:56px;border-radius:12px;background:var(--or);color:#1b1503;font-size:20px;font-weight:800;margin-bottom:10px}
+#installer:hover{background:#ffc94a}
+.avecinstall #installer{display:block}
+.avecinstall #jouer{background:transparent;color:var(--blanc);border:2px solid #6f9486;font-size:17px;min-height:48px}
+#scene>#accueil{position:fixed;z-index:5}
+#scene>#accueil .bande{padding-bottom:70px}
+@media(orientation:portrait){#scene>#accueil{background-size:auto 84%;background-position:42% 0}#scene>#accueil .bande{padding:20px 20px 78px}#scene>#accueil .titre,#scene>#accueil .action{flex:1 1 100%}}
+#avance{display:none;margin-top:10px}
+#avance b{display:flex;justify-content:space-between;gap:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.rail{height:12px;border-radius:6px;background:#052620;margin-top:6px;overflow:hidden}
+.rail i{display:block;height:100%;width:0;border-radius:6px;background:var(--or);transition:width .25s}
+#note{flex:1 1 100%;font-size:14px;line-height:1.35;color:#ffe3a3;display:none}
+#erreur{flex:1 1 100%;font-size:15px;color:#ffd7cf;display:none}
+#arret{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;background:rgba(6,22,26,.92);text-align:center}
+#arret p{max-width:44ch;font-size:17px}
+#arret button{height:50px;padding:0 28px;border-radius:12px;background:var(--or);color:#1b1503;font-size:18px;font-weight:800}
+@media(prefers-reduced-motion:reduce){#accueil,.rail i{transition:none}}
+</style>
+</head>
+<body>
+<div id="scene">
+<div id="tel">
+  <canvas id="canvas" tabindex="0">Ce navigateur n'affiche pas la 3D.</canvas>
+  <main id="accueil">
+    <section class="bande">
+      <div class="titre"><img src="fennec.png" alt="" width="54" height="54"><div><h1>Raouf <span>Express</span></h1><p id="sous">Camions et voitures, 40 villes : Alger, Oran, Tunis, Paris, Madrid, Londres…</p></div></div>
+      <div class="action"><button id="installer" type="button">Installer le jeu</button><button id="jouer" type="button">Jouer</button><div id="avance" role="status"><b><span id="quoi">Téléchargement</span><span id="combien"></span></b><div class="rail"><i id="barre"></i></div></div></div>
+      <p id="note"></p>
+      <p id="erreur"></p>
+    </section>
+  </main>
+</div>
+</div>
+<p id="aide">Avec la souris : un clic sur la <b>pédale verte</b> et elle reste enfoncée, puis tourne le <b>volant</b>. Pédale rouge pour freiner. Les flèches du clavier marchent aussi.</p>
+<script src="effets.js"></script>
+<script src="godot.js"></script>
+<script>
+{
+const FICHIERS = {"moteur":{"morceaux":[["b/moteur-af821a97-0.bin",8388608],["b/moteur-af821a97-1.bin",874931]],"taille":38034280},"tel":{"morceaux":[["b/tel-72c93c83-0.bin",8388608],["b/tel-72c93c83-1.bin",8388608],["b/tel-72c93c83-2.bin",8388608],["b/tel-72c93c83-3.bin",8388608],["b/tel-72c93c83-4.bin",8388608],["b/tel-72c93c83-5.bin",8388608],["b/tel-72c93c83-6.bin",537331]],"taille":109464516},"pc":{"morceaux":[["b/pc-c838d9ed-0.bin",8388608],["b/pc-c838d9ed-1.bin",8388608],["b/pc-c838d9ed-2.bin",8388608],["b/pc-c838d9ed-3.bin",8388608],["b/pc-c838d9ed-4.bin",8388608],["b/pc-c838d9ed-5.bin",8388608],["b/pc-c838d9ed-6.bin",332397]],"taille":109464516},"effets":{"morceaux":[["b/effets-9767837f-0.bin",160816]],"taille":3975466}}, LISTE = {"montpellier":[1023743,["e_fr"],5,4897546],"r_granada_sevilla":[161653,["e_es"],3,755581],"madrid":[2493307,["e_es"],12,11302361],"r_barcelona_valencia":[152111,["e_es"],5,892503],"lyon":[2095613,["e_fr"],12,10933729],"lisboa":[3017679,["e_pt"],27,19810678],"marseille":[1545550,["e_fr"],9,7841200],"r_birmingham_manchester":[137710,["e_en"],3,606093],"oran":[1292608,[],21,8406671],"r_porto_lisboa":[184200,["e_pt"],4,924513],"r_marseille_montpellier":[89013,["e_fr"],4,479449],"amsterdam":[2093672,["e_nl"],10,9671809],"coruna":[683431,["e_es"],6,3341040],"r_anvers_rotterdam":[55841,["e_nl"],3,335126],"porto":[1047592,["e_pt"],6,5113006],"sevilla":[1010021,["e_es"],7,4199407],"edinburgh":[1593463,["e_en"],9,8654230],"toulouse":[1330954,["e_fr"],8,6504642],"r_glasgow_edinburgh":[130323,["e_en"],3,579531],"r_valladolid_bilbao":[227775,["e_es"],6,810082],"zaragoza":[1012599,["e_es"],8,5154647],"r_bordeaux_toulouse":[191570,["e_fr"],7,824690],"lahaye":[1262989,["e_nl"],6,4469946],"r_bordeaux_bilbao":[145503,["e_fr"],5,1047858],"r_londres_lille":[147440,["e_en"],5,603643],"strasbourg":[1241322,["e_fr"],11,7259721],"nantes":[1081152,["e_fr"],4,4273963],"zurich":[1281185,["e_de"],7,5908845],"birmingham":[1404419,["e_en"],6,5573430],"r_strasbourg_zurich":[193272,["e_fr"],5,771107],"r_marseille_nice":[179866,["e_fr"],4,840276],"r_manchester_liverpool":[135855,["e_en"],3,591815],"barcelona":[2218416,["e_es"],16,10674948],"manchester":[1834469,["e_en"],10,8840309],"r_londres_birmingham":[186600,["e_en"],5,728883],"valencia":[929398,["e_es"],4,3613358],"r_toulouse_montpellier":[146223,["e_fr"],3,658722],"r_madrid_lisboa":[254429,["e_es"],6,1021452],"valladolid":[619902,["e_es"],5,2867162],"rotterdam":[1440896,["e_nl"],11,8062547],"r_madrid_granada":[182263,["e_es"],4,939243],"r_lisboa_sevilla":[254626,["e_pt"],5,1021431],"r_zaragoza_madrid":[232258,["e_es"],5,788395],"londres":[4988644,["e_en"],20,18339816],"r_zurich_berne":[86254,["e_de"],5,653263],"r_bruxelles_anvers":[105329,["e_fr"],3,558722],"glasgow":[1373827,["e_en"],8,5882090],"berne":[934507,["e_de"],4,4081379],"r_perpignan_barcelona":[192302,["e_fr"],4,830418],"r_lahaye_amsterdam":[63126,["e_nl"],4,336102],"r_lille_bruxelles":[95572,["e_fr"],3,500014],"r_paris_nantes":[228196,["e_fr"],5,974380],"bruxelles":[2602184,["e_fr"],12,12504213],"granada":[870872,["e_es"],5,4406040],"r_paris_lille":[119802,["e_fr"],4,631836],"alger":[15900007,[],274,102309656],"anvers":[1445123,["e_nl"],9,6931155],"r_madrid_sevilla":[290637,["e_es"],6,1155457],"r_madrid_valencia":[215049,["e_es"],6,803555],"r_nantes_bordeaux":[131633,["e_fr"],6,696130],"r_paris_lyon":[267140,["e_fr"],6,1073275],"r_lille_londres":[88482,["e_fr"],5,472331],"r_zaragoza_bilbao":[237714,["e_es"],7,909045],"nice":[950113,["e_fr"],7,4413008],"r_coruna_porto":[180947,["e_es"],4,895726],"r_bruxelles_luxembourg":[218454,["e_fr"],7,952013],"lille":[1149298,["e_fr"],4,3580865],"r_rotterdam_lahaye":[55441,["e_nl"],4,285787],"tunis":[1346698,[],20,9286984],"r_paris_strasbourg":[173332,["e_fr"],4,762009],"r_lyon_marseille":[186775,["e_fr"],4,795182],"bordeaux":[1324251,["e_fr"],6,6019732],"geneve":[1206832,["e_fr"],11,7733705],"r_montpellier_perpignan":[109343,["e_fr"],5,559160],"r_valladolid_coruna":[291925,["e_es"],7,1210371],"bilbao":[901526,["e_es"],5,3258534],"r_barcelona_zaragoza":[172450,["e_es"],4,741483],"perpignan":[815127,["e_fr"],4,3685507],"r_paris_bordeaux":[173362,["e_fr"],6,871258],"luxembourg":[916688,["e_fr"],5,3665989],"r_madrid_valladolid":[186430,["e_es"],4,660645],"liverpool":[1425172,["e_en"],10,5646847],"r_strasbourg_luxembourg":[210254,["e_fr"],6,828779],"r_berne_geneve":[96266,["e_de"],5,649550],"paris":[5187259,["e_fr"],23,28156550],"r_lyon_geneve":[125371,["e_fr"],4,755690],"r_manchester_glasgow":[241933,["e_en"],5,932705],"car_4x4":[7691896,[],0,7691896],"car_citadine":[6768858,[],0,6768858],"car_fourgon":[7752189,[],0,7752189],"truck_titan":[9834311,[],0,9834311],"e_de":[867869,[],0,867869],"e_en":[866115,[],0,866115],"e_es":[862211,[],0,862211],"e_fr":[877390,[],0,877390],"e_nl":[854925,[],0,854925],"e_pt":[854374,[],0,854374]}, PAQUETS_PC = ["truck_titan", "e_de", "e_en", "e_es", "e_fr", "e_nl", "e_pt"], VERS = 'v1', DEBUT = [["v1/alger.p", 15900007], ["v1/alger/28.bin", 654089], ["v1/alger/210.bin", 387625], ["v1/alger/29.bin", 858338]];
+const $ = i => document.getElementById(i), page = $('accueil'), Mo = n => (n / 1048576).toFixed(0);
+let recu = 0, total = 1, part = 0, lance = false, carte = [1, 1], perdu = false, jeu = 'pc';
+const tel = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+document.body.classList.toggle('pc', !tel);
+if (tel) $('scene').append(page);   // l'accueil reste droit quand le telephone est tenu debout
+const installe = matchMedia('(display-mode:fullscreen)').matches && !document.fullscreenElement || matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
+function dit(texte) { $('note').textContent = texte; $('note').style.display = texte ? 'block' : 'none'; }
+function boutons(b) { page.classList.toggle('avecinstall', b); if (!lance) $('jouer').textContent = b ? 'Jouer sans installer' : 'Jouer'; }
+window.raoufInstallable = () => { if (!installe) boutons(true); };
+if (!installe && (tel || window.raoufInvite)) boutons(true);
+$('installer').addEventListener('click', async () => {
+  const invite = window.raoufInvite;
+  if (!invite) return dit(/iPhone|iPad/i.test(navigator.userAgent) ? "Sur iPhone : touche Partager, puis « Sur l'écran d'accueil »." : /; wv\)|FBAN|FBAV|Instagram/i.test(navigator.userAgent) ? "Ouvre d'abord ce lien dans Chrome, puis touche Installer." : "Dans Chrome : touche les trois points en haut, puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».");
+  invite.prompt(); const { outcome } = await invite.userChoice; window.raoufInvite = null;
+  if (outcome === 'accepted') { boutons(false); garde(); }
+});
+// apres l'installation : tout est telecharge d'avance, l'appli s'ouvre ensuite sans internet
+async function pretHorsLigne() { if (!('serviceWorker' in navigator) || navigator.serviceWorker.controller) return; await Promise.race([new Promise(ok => navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true })), new Promise(ok => setTimeout(ok, 4000))]); }
+async function garde() {
+  if (lance) return; lance = true; recu = 0; part = 0; $('jouer').disabled = true; $('jouer').textContent = 'Jouer'; $('avance').style.display = 'block'; dit("Ne ferme pas cette page : le jeu se télécharge.");
+  try {
+    await pretHorsLigne(); try { await navigator.storage?.persist?.(); } catch (e) {}
+    const gl = document.createElement('canvas').getContext('webgl2'), etc = gl?.getExtension('WEBGL_compressed_texture_etc'), dxt = gl?.getExtension('WEBGL_compressed_texture_s3tc'); gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    const liste = [FICHIERS.moteur, FICHIERS[tel && etc || !dxt ? 'tel' : 'pc']].concat(tel ? [] : [FICHIERS.effets]).flatMap(f => f.morceaux).concat(DEBUT), tout = liste.reduce((n, m) => n + m[1], 0); let ici = 0;
+    for (const m of liste) { const q = await vraiFetch(m[0]); if (!q.ok) throw new Error(q.status); const l = q.body.getReader(); for (;;) { const { done, value } = await l.read(); if (done) break; ici += value.length; montre('Téléchargement', ici / tout, Mo(ici) + ' / ' + Mo(tout) + ' Mo'); } }
+    dit("C'est prêt : ouvre Raouf Express depuis ton écran d'accueil. Il marche aussi sans internet."); $('avance').style.display = 'none';
+  } catch (e) { dit("Téléchargement interrompu. Ouvre Raouf Express depuis l'écran d'accueil : il reprendra là."); $('avance').style.display = 'none'; }
+  $('jouer').disabled = false; lance = false; part = 0;
+}
+function nomCarte(gl) { const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); return x ? String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) : gl ? String(gl.getParameter(gl.RENDERER)) : ''; }
+const sansCarte = nom => /basic render|swiftshader|llvmpipe|software|warp/i.test(nom);
+let logiciel = false;
+try { const e = document.createElement('canvas').getContext('webgl2'); logiciel = sansCarte(nomCarte(e)); e && e.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) {}
+if (logiciel) { $('note').textContent = "Ce PC dessine la 3D sans carte graphique : ici le jeu sera lent et moins beau. Ouvre ce même lien sur ton téléphone pour le voir comme il faut."; $('note').style.display = 'block'; $('jouer').textContent = 'Jouer quand même'; }
+
+// place de l'ecran : tout l'ecran sur un telephone (tourne si on le tient debout), un telephone dessine sur un ordinateur
+function place() {
+  const t = $('tel').style, W = innerWidth, H = innerHeight; let l, h; window.raoufTourne = tel && H > W;
+  if (tel) { l = Math.max(W, H); h = Math.min(W, H); Object.assign(t, { width: l + 'px', height: h + 'px', left: '0', top: '0', transformOrigin: '0 0', transform: raoufTourne ? `translate(${W}px,0) rotate(90deg)` : 'none' }); }
+  else { l = Math.min(W - 56, (H - 118) * 2.1); h = l / 2.1; Object.assign(t, { width: l + 'px', height: h + 'px', left: (W - l) / 2 + 'px', top: Math.max(22, (H - 62 - h) / 2) + 'px' }); }
+  const r = Math.min(devicePixelRatio || 1, logiciel ? 1 : tel ? 2 : 1.5), m = window.raoufLarge || Math.min(l * r, logiciel ? 900 : 1700), c = $('canvas'), w = Math.round(m), q = Math.round(m * h / l);
+  if (c.width !== w || c.height !== q) { c.width = w; c.height = q; }
+}
+place(); addEventListener('resize', place); addEventListener('orientationchange', () => setTimeout(place, 250));
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+function montre(texte, k, droite) { part = Math.max(part, k); $('quoi').textContent = texte; $('combien').textContent = droite || Math.round(part * 100) + ' %'; $('barre').style.width = part * 100 + '%'; }
+function avancement() { const d = recu / total, k = .6 * d + .1 * carte[0] / carte[1]; if (d < 1) montre('Téléchargement', k, Mo(recu) + ' / ' + Mo(total) + ' Mo'); else montre('Carte graphique', k); }
+function echec(texte) { $('erreur').textContent = texte; $('erreur').style.display = 'block'; $('avance').style.display = 'none'; $('jouer').style.display = ''; $('jouer').textContent = 'Réessayer'; lance = false; }
+function arret() {
+  if (perdu) return; perdu = true;
+  const d = document.createElement('div'); d.id = 'arret'; d.innerHTML = '<p>La 3D s’est arrêtée. Ferme les autres applications ou onglets lourds, puis recharge le jeu.</p><button type="button">Recharger</button>';
+  d.querySelector('button').addEventListener('click', () => location.reload()); $('tel').append(d);
+}
+// deux gros fichiers, compresses et en morceaux, avec l'avancement reel
+const vraiFetch = window.fetch.bind(window);
+function rassemble(f, type) {
+  let i = 0, lecteur = null;
+  const brut = new ReadableStream({
+    async pull(sortie) {
+      for (;;) {
+        if (!lecteur) {
+          if (i >= f.morceaux.length) { sortie.close(); return; }
+          const r = await vraiFetch(f.morceaux[i++][0]); if (!r.ok) throw new Error('fichier ' + f.morceaux[i - 1][0] + ' : ' + r.status);
+          lecteur = r.body.getReader();
+        }
+        const { done, value } = await lecteur.read();
+        if (done) { lecteur = null; continue; }
+        recu += value.length; avancement();
+        sortie.enqueue(value); return;
+      }
+    }
+  });
+  return new Response(brut.pipeThrough(new DecompressionStream('deflate-raw')), { status: 200, headers: { 'Content-Type': type } });
+}
+window.fetch = (quoi, options) => {
+  const nom = String(quoi && quoi.url || quoi).split('/').pop().split('?')[0];
+  if (nom === 'raouf.wasm') return Promise.resolve(rassemble(FICHIERS.moteur, 'application/wasm'));
+  if (nom === 'raouf.pck') return Promise.resolve(rassemble(FICHIERS[jeu], 'application/octet-stream'));
+  return vraiFetch(quoi, options);
+};
+// villes, vehicules et quartiers demandes par le jeu : pris ici, gardes par sw.js
+const etats = new Map(), gardees = {}; let moteurJeu = null;
+function adresse(nom) { const n = nom.replace(/^v\//, ''); return VERS + '/' + (jeu === 'pc' && PAQUETS_PC.includes(n.replace('.p', '')) ? 'pc_' : '') + n; }
+async function prend(nom, q) {
+  for (let essai = 0; ; essai++) try {
+    q.recu = 0; const r = await vraiFetch(adresse(nom)); if (!r.ok) throw new Error(r.status);
+    const compte = new TransformStream({ transform(m, c) { q.recu += m.length; c.enqueue(m); } }); let flux = r.body.pipeThrough(compte); if (nom.endsWith('.p')) flux = flux.pipeThrough(new DecompressionStream('deflate-raw'));
+    q.b = await new Response(flux).arrayBuffer(); q.e = 2; return;
+  } catch (e) { if (essai > 1 || !navigator.onLine) { q.e = -1; q.t = performance.now(); return; } await new Promise(ok => setTimeout(ok, 700)); }
+}
+window.raouf = {
+  liste: JSON.stringify(LISTE),
+  demande(nom, taille) { const q = etats.get(nom); if (q && (q.e >= 0 || performance.now() - q.t < 900)) return; const n = { e: 0, recu: 0, total: taille || 1, t: 0 }; etats.set(nom, n); prend(nom, n); },
+  etatde(nom) { const q = etats.get(nom); return !q ? 0 : q.e === 2 ? 2 : q.e < 0 ? -1 : Math.min(.99, q.recu / q.total); },
+  donne(nom) { const b = etats.get(nom).b; etats.delete(nom); return b; },
+  pose(nom, chemin) { try { moteurJeu.copyToFS(chemin, etats.get(nom).b); etats.delete(nom); return true; } catch (e) { console.error(e); return false; } },
+  garde_etat(v) { try { if (localStorage.getItem('garde:' + v) === VERS) return 2; } catch (e) {} return gardees[v] ?? -1; },
+  async garde(v, n) {
+    if (gardees[v] >= 0 || this.garde_etat(v) === 2) return; gardees[v] = 0; let i = 0, f = 0;
+    try { await Promise.all([0, 1, 2, 3].map(async () => { while (i < n) { const r = await vraiFetch(adresse('v/' + v + '/' + i++ + '.bin')); if (!r.ok) throw new Error(r.status); await r.arrayBuffer(); gardees[v] = ++f / n * .99; } })); gardees[v] = 2; localStorage.setItem('garde:' + v, VERS); } catch (e) { delete gardees[v]; }
+  },
+  carte: '', fini: false, mesure() {}, commence() {},
+  etat(texte, k) {
+    if (this.fini) return;
+    if (k >= 1) { this.fini = true; this.commence(); page.classList.add('parti'); setTimeout(() => page.remove(), 700); $('canvas').focus(); return; }
+    montre(texte, .7 + .3 * k);
+  }
+};
+async function pleinEcran() { if (tel && !document.fullscreenElement) try { await $('scene').requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch (e) {} }
+addEventListener('pointerup', () => { if (window.raouf.fini) pleinEcran(); }, true);   // revient en plein ecran si on en est sorti
+async function demarre() {
+  if (lance) return;
+  if (perdu || $('canvas').dataset.pris) return location.reload();
+  lance = true; recu = 0; part = 0;
+  await pleinEcran();
+  place();
+  $('erreur').style.display = 'none'; page.classList.remove('avecinstall'); $('jouer').style.display = 'none'; $('avance').style.display = 'block'; montre('Téléchargement', 0);
+  const gl = $('canvas').getContext('webgl2', { alpha: false, depth: true, stencil: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false });
+  if (!gl) return echec("La 3D (WebGL 2) n'est pas disponible ici. Ouvre ce lien dans Chrome.");
+  if (typeof DecompressionStream === 'undefined') return echec('Ce navigateur est trop ancien pour le jeu : mets-le à jour, ou ouvre le lien dans Chrome.');
+  const etc = gl.getExtension('WEBGL_compressed_texture_etc'), dxt = gl.getExtension('WEBGL_compressed_texture_s3tc');
+  jeu = tel && etc || !dxt ? 'tel' : 'pc'; if (!etc && !dxt) return echec('Cet appareil ne sait pas lire les images du jeu.');
+  total = [FICHIERS.moteur, FICHIERS[jeu]].concat(tel ? [] : [FICHIERS.effets]).flatMap(f => f.morceaux).reduce((s, m) => s + m[1], 0);
+  window.raouf.carte = nomCarte(gl); await pretHorsLigne();
+  $('canvas').dataset.pris = '1'; $('canvas').addEventListener('webglcontextlost', arret);
+  try {
+    const moteur = moteurJeu = new Engine({ canvas: $('canvas'), executable: 'raouf', mainPack: 'raouf.pck', canvasResizePolicy: 0, focusCanvas: true, experimentalVK: false, ensureCrossOriginIsolationHeaders: false, gdextensionLibs: [], fileSizes: { 'raouf.wasm': FICHIERS.moteur.taille, 'raouf.pck': FICHIERS[jeu].taille } });
+    // ordinateur : les effets deja connus sont prepares pendant le telechargement
+    const prepare = tel ? Promise.resolve() : rassemble(FICHIERS.effets, 'application/json').json().then(d => { const e = installeEffets(gl, litFiches(d), logiciel); window.raouf.effets = e.stat; window.raouf.commence = e.commence; return e.prepare((k, n) => { carte = [k, n]; avancement(); }, logiciel ? 0 : 1); });
+    await Promise.all([prepare, moteur.init('raouf'), moteur.preloadFile('raouf.pck', 'raouf.pck')]);
+    await moteur.start({ args: ['--main-pack', 'raouf.pck'].concat(window.raoufEssai || []) });
+  } catch (e) { console.error(e); echec('Le chargement a échoué : ' + (e && e.message || e)); }
+}
+$('jouer').addEventListener('click', demarre);
+}
+</script>
+</body>
+</html>
