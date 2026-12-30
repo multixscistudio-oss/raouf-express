@@ -20,7 +20,7 @@ function litFiches(d) {
   const F = new Map(), texte = s => { const l = []; for (let i = 0; i < s.length; i += 2) for (let k = 0; k < s[i + 1]; k++) l.push(d.lignes[s[i] + k]); return l.join('\n'); };
   for (const q of d.effets) {
     const u = q.u.map(i => d.reglages[i]);
-    F.set(q.h, { h: q.h, v: q.v && texte(q.v), f: q.f && texte(q.f), rang: q.n || 0, lots: q.l || [0, 0], retour: q.t || null, u, noms: new Set(u.filter(x => x[3]).map(x => x[0].replace(/\[0\]$/, ''))), b: q.b.map(i => d.blocs[i]), pret: null, encours: null });
+    F.set(q.h, { h: q.h, v: q.v && texte(q.v), f: q.f && texte(q.f), rang: q.n || 0, lots: q.l || [0, 0, 0], retour: q.t || null, u, noms: new Set(u.filter(x => x[3]).map(x => x[0].replace(/\[0\]$/, ''))), b: q.b.map(i => d.blocs[i]), pret: null, encours: null });
   }
   return F;
 }
@@ -133,7 +133,7 @@ function installeEffets(gl, fiches, logiciel) {
   // Sous Windows, chaque effet est compile par un ouvrier a part (pixels, sommets) : plusieurs a la fois, sans attendre.
   const pause = ms => new Promise(r => setTimeout(r, ms)), coeurs = navigator.hardwareConcurrency || 4;
   let joue = false;   // vrai quand la partie est affichee : le reste se fait doucement
-  const large = () => !PAR ? 1 : joue ? 2 : Math.max(3, Math.min(12, coeurs - 1));
+  const large = () => !PAR ? 1 : joue ? 2 : Math.max(3, Math.min(/Android/i.test(navigator.userAgent) ? 4 : 12, coeurs - 1));
   // fabrique les effets d'un lot, plusieurs a la fois, sans jamais bloquer la page
   async function lance(L, avance) {
     const file = new Map(); let i = 0, faits = 0, vu = performance.now();
@@ -151,7 +151,7 @@ function installeEffets(gl, fiches, logiciel) {
       if (performance.now() - vu > 60000) { stat.lents = file.size; return; }   // carte bloquee : le jeu fera le reste lui-meme
     }
   }
-  // niveau : 0 mode "Faible", 1 les autres ; chacun a ses effets
+  // niveau de graphismes 0, 1 ou 2 ; chacun a ses effets
   const lot = (k, niveau) => [...fiches.values()].filter(f => f.v && f.lots[niveau] === k).sort((a, b) => a.rang - b.rang);
   async function prepare(avance, niveau) {
     joue = false; const L = lot(1, niveau); stat.prevus = L.length; stat.t0 = performance.now(); avance(0, L.length); await lance(L, avance); stat.t1 = performance.now();
