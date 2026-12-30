@@ -1,8 +1,8 @@
 // garde le jeu et les villes dans le telephone : chaque fichier est telecharge une seule fois, puis jouable sans internet
-const JEU = 'raouf-jeu-74ac8835', VILLES = 'raouf-villes-v1', BASE = ["./", "godot.js", "effets.js", "manifest.webmanifest", "affiche.jpg", "fennec.png", "icone-192.png", "icone-512.png", "raouf.audio.worklet.js", "raouf.audio.position.worklet.js"];
+const JEU = 'raouf-jeu-f3652f8a', VILLES = 'raouf-villes-v1', BASE = ["./", "godot.js", "effets.js", "manifest.webmanifest", "affiche.jpg", "fennec.png", "icone-192.png", "icone-512.png", "raouf.audio.worklet.js", "raouf.audio.position.worklet.js"];
 self.addEventListener('install', e => e.waitUntil(caches.open(JEU).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  const utiles = new Set(["effets-25828e64-0.bin", "moteur-af821a97-0.bin", "moteur-af821a97-1.bin", "pc-7e471962-0.bin", "pc-7e471962-1.bin", "pc-7e471962-2.bin", "pc-7e471962-3.bin", "pc-7e471962-4.bin", "pc-7e471962-5.bin", "pc-7e471962-6.bin", "tel-a85729f6-0.bin", "tel-a85729f6-1.bin", "tel-a85729f6-2.bin", "tel-a85729f6-3.bin", "tel-a85729f6-4.bin", "tel-a85729f6-5.bin", "tel-a85729f6-6.bin"]);   // les gros morceaux deja gardes sont repris d'une version a l'autre
+  const utiles = new Set(["effets-25828e64-0.bin", "moteur-af821a97-0.bin", "moteur-af821a97-1.bin", "pc-b09e5cb8-0.bin", "pc-b09e5cb8-1.bin", "pc-b09e5cb8-2.bin", "pc-b09e5cb8-3.bin", "pc-b09e5cb8-4.bin", "pc-b09e5cb8-5.bin", "pc-b09e5cb8-6.bin", "tel-d9c75785-0.bin", "tel-d9c75785-1.bin", "tel-d9c75785-2.bin", "tel-d9c75785-3.bin", "tel-d9c75785-4.bin", "tel-d9c75785-5.bin", "tel-d9c75785-6.bin"]);   // les gros morceaux deja gardes sont repris d'une version a l'autre
   const neuf = await caches.open(JEU);
   for (const n of await caches.keys()) {
     if (!n.startsWith('raouf-') || n === JEU || n === VILLES) continue;
